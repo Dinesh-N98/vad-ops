@@ -21,3 +21,6 @@ pnpm-debug.log*
 /private/
 /vad_construction_system_guide_sinhala.md
 /copilot_memory.md
+
+# Local AI context & database snapshot (contains business architecture notes)
+database_status.md

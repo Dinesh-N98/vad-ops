@@ -71,3 +71,17 @@ After each meaningful implementation step, update `../copilot_memory.md` (the
 local-only, gitignored reference file) with verified decisions, actual
 implementation status, changed paths, and validation. Do not claim
 unimplemented behavior is complete.
+
+## Database status tracking (`database_status.md`)
+
+- `prisma/schema.prisma` and `prisma/migrations/` are the single source of truth.
+- Whenever a Prisma schema change, migration, or seed change is completed, update
+  both `database_status.md` (tables, fields, constraints, row counts/lookup
+  samples, migration log) and `copilot_memory.md` (high-level status and
+  decisions).
+- Never store real NICs, phone numbers, bank details, live salaries,
+  credentials, or full production row dumps in `database_status.md`. Use row
+  counts, lookup values, and anonymized examples only.
+- Place any future-field or extra-table ideas strictly under
+  `Copilot Recommendations & Suggestions` marked `Proposed`. Do not implement
+  any suggestion until the user explicitly changes its status to `Approved`.
