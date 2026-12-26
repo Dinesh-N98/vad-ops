@@ -50,7 +50,7 @@ export async function getVerifiedUser(): Promise<VerifiedUser | null> {
 export async function requireAuthenticatedUserOrRedirect(): Promise<VerifiedUser> {
   const user = await getVerifiedUser();
   if (!user) {
-    redirect("/login");
+    redirect("/");
   }
   return user;
 }

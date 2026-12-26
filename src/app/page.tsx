@@ -1,89 +1,42 @@
-import {
-  CheckCircle2,
-  CircleAlert,
-  Info,
-  TriangleAlert,
-} from "lucide-react";
+import { redirect } from "next/navigation";
 import Link from "next/link";
+import { LoginForm } from "@/components/auth/login-form";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { formatLKR } from "@/lib/decimal";
+import { getVerifiedUser } from "@/lib/auth/session";
 
-const semanticStates = [
-  { label: "Success", className: "status-chip--success", Icon: CheckCircle2 },
-  { label: "Warning", className: "status-chip--warning", Icon: TriangleAlert },
-  { label: "Attention", className: "status-chip--danger", Icon: CircleAlert },
-  { label: "Information", className: "status-chip--info", Icon: Info },
-] as const;
+export const dynamic = "force-dynamic";
 
-export default function Home() {
+export default async function SignInPage() {
+  const user = await getVerifiedUser();
+  if (user) {
+    redirect("/dashboard");
+  }
+
   return (
-    <main className="page-shell">
-      <header className="site-header">
-        <Link className="brand" href="/" aria-label="VAD Construction home">
-          <span className="brand__mark" aria-hidden="true">
-            V
-          </span>
-          <span>
-            <span className="brand__name">VAD Construction</span>
-            <span className="brand__descriptor">Operations System</span>
-          </span>
-        </Link>
+    <main className="auth-page-shell">
+      <header className="auth-header">
+        <span>VAD Construction (PVT) Ltd</span>
         <ThemeToggle />
       </header>
 
-      <Link className="root-sign-in-link" href="/login">
-        Sign In
-      </Link>
-
-      <section className="welcome-panel" aria-labelledby="welcome-title">
-        <p className="eyebrow">VAD Construction (PVT) Ltd</p>
-        <h1 id="welcome-title">A clearer view of every operation.</h1>
-        <p className="welcome-panel__description">
-          The production operations system is under active setup. Core business
-          workflows will be introduced in carefully verified stages.
-        </p>
-        <span className="setup-status">
-          <span className="setup-status__indicator" aria-hidden="true" />
-          Foundation setup in progress
-        </span>
-      </section>
-
-      <section className="verification-panel" aria-labelledby="verification-title">
-        <div className="verification-panel__heading">
-          <div>
-            <p className="eyebrow">Foundation checks</p>
-            <h2 id="verification-title">Financial display and status tokens</h2>
-          </div>
-          <p className="verification-panel__note">
-            Typography and semantic color preview
+      <div className="auth-layout">
+        <section className="auth-brand-panel" aria-label="VAD Construction overview">
+          <p className="eyebrow">VAD Construction (PVT) Ltd</p>
+          <h1>A clearer view of every operation.</h1>
+          <p>
+            Secure access to the production operations system.
           </p>
-        </div>
+        </section>
 
-        <div className="verification-grid">
-          <div className="number-check">
-            <span className="number-check__label">Tabular amount sample</span>
-            <span className="num-tabular text-right number-check__value">
-              {formatLKR("1340126")}
-            </span>
-          </div>
+        <section className="auth-card" aria-labelledby="login-title">
+          <p className="eyebrow">Secure access</p>
+          <h1 id="login-title">Sign in</h1>
+          <LoginForm />
+        </section>
+      </div>
 
-          <div className="status-check">
-            <span className="number-check__label">Accessible status tokens</span>
-            <div className="status-list">
-              {semanticStates.map(({ label, className, Icon }) => (
-                <span className={`status-chip ${className}`} key={label}>
-                  <Icon aria-hidden="true" size={16} strokeWidth={2} />
-                  {label}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <footer className="site-footer">
-        <span>VAD Construction (PVT) Ltd</span>
-        <span>Secure, auditable business operations</span>
+      <footer className="auth-footer">
+        <Link href="/foundation">System design preview</Link>
       </footer>
     </main>
   );

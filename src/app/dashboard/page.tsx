@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 async function signOutAction() {
   "use server";
-  await signOut({ redirectTo: "/login" });
+  await signOut({ redirectTo: "/" });
 }
 
 export default async function DashboardPage() {
