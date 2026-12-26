@@ -11,7 +11,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "db:generate": "prisma generate"
+    "db:generate": "prisma generate",
+    "db:seed": "tsx prisma/seed.ts"
   },
   "overrides": {
     "effect": "3.22.1",
@@ -40,6 +41,7 @@
     "postcss": "8.5.35",
     "prisma": "7.10.1",
     "tailwindcss": "4.3.5",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3"
   }
 }

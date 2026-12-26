@@ -32,9 +32,10 @@ const baseOperationalTasks = [
 ] as const;
 
 async function main(): Promise<void> {
-  const connectionString = process.env.DATABASE_URL;
+  const connectionString =
+    process.env.DIRECT_URL ?? process.env.DATABASE_URL;
   if (!connectionString) {
-    throw new Error("DATABASE_URL is required to run the seed.");
+    throw new Error("DIRECT_URL or DATABASE_URL is required to run the seed.");
   }
 
   const adapter = new PrismaPg({ connectionString });

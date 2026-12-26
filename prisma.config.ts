@@ -9,4 +9,7 @@ export default defineConfig({
   datasource: {
     url: migrationUrl,
   },
+  migrations: {
+    seed: "tsx prisma/seed.ts",
+  },
 });
