@@ -9,6 +9,11 @@ export interface UserContractorTaskPermission {
   readonly userId: string;
   readonly contractorId: string;
   readonly taskKey: string;
+  readonly canView: boolean;
+  readonly canCreate: boolean;
+  readonly canEdit: boolean;
+  readonly canApprove: boolean;
+  readonly canExport: boolean;
 }
 
 export type AuthorizationDenialReason =
