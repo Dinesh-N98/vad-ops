@@ -430,7 +430,7 @@ a {
   min-height: 100vh;
   margin-inline: auto;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto 1fr auto;
 }
 
 .auth-header {
@@ -478,8 +478,10 @@ a {
   background: var(--bg-secondary);
 }
 
-.auth-card h1 {
+.auth-card h2 {
   margin: 0 0 1.5rem;
+  font-size: 1.5rem;
+  letter-spacing: -0.025em;
 }
 
 .auth-footer {
@@ -493,6 +495,83 @@ a {
 .auth-footer a {
   color: var(--accent-primary);
 }
+
+.login-sheet-grid {
+  background-image:
+    linear-gradient(var(--border-subtle) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px);
+  background-size: 32px 32px;
+  -webkit-mask-image: radial-gradient(circle at center, black 0%, transparent 72%);
+  mask-image: radial-gradient(circle at center, black 0%, transparent 72%);
+}
+
+.login-float-a,
+.login-float-b {
+  will-change: transform;
+  animation-duration: var(--float-duration);
+  animation-delay: var(--float-delay);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+.login-float-a {
+  animation-name: vad-float-slow;
+}
+
+.login-float-b {
+  animation-name: vad-drift-diagonal;
+}
+
+@keyframes vad-float-slow {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(var(--float-x), var(--float-y), 0)
+      rotate(var(--float-rotate));
+  }
+}
+
+@keyframes vad-drift-diagonal {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(calc(var(--float-x) * -1), var(--float-y), 0)
+      rotate(var(--float-rotate));
+  }
+}
+
+.login-math-chip {
+  align-items: center;
+  justify-content: center;
+  min-width: 3.25rem;
+  min-height: 1.75rem;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-secondary) 40%, transparent);
+  font-size: 0.75rem;
+  opacity: 0.26;
+}
+
+.login-position-a { top: 18%; left: 4%; }
+.login-position-b { top: 68%; left: 8%; }
+.login-position-c { top: 38%; left: 2%; }
+.login-position-d { top: 12%; right: 5%; }
+.login-position-e { top: 30%; right: 2%; }
+.login-position-f { bottom: 12%; right: 8%; }
+.login-position-g { bottom: 8%; left: 24%; }
+.login-position-h { top: 48%; left: 16%; }
+.login-position-i { bottom: 18%; right: 24%; }
+.login-position-j { top: 10%; left: 38%; }
+.login-position-k { bottom: 8%; left: 44%; }
+
+.login-chip-a { top: 26%; left: 24%; }
+.login-chip-b { top: 18%; right: 26%; }
+.login-chip-c { bottom: 24%; left: 8%; }
+.login-chip-d { bottom: 13%; right: 36%; }
 
 .auth-form {
   display: grid;
@@ -641,5 +720,10 @@ a {
   *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .login-float-a,
+  .login-float-b {
+    animation: none !important;
   }
 }
