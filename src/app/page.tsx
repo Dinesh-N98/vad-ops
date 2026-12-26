@@ -14,7 +14,7 @@ export default async function SignInPage() {
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden">
+    <div className="relative min-h-svh w-full overflow-hidden">
       <LoginFloatingBackdrop />
 
       <main className="auth-page-shell relative z-10">
