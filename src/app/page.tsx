@@ -31,6 +31,10 @@ export default function Home() {
         <ThemeToggle />
       </header>
 
+      <Link className="root-sign-in-link" href="/login">
+        Sign In
+      </Link>
+
       <section className="welcome-panel" aria-labelledby="welcome-title">
         <p className="eyebrow">VAD Construction (PVT) Ltd</p>
         <h1 id="welcome-title">A clearer view of every operation.</h1>

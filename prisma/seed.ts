@@ -33,7 +33,7 @@ const baseOperationalTasks = [
 
 async function main(): Promise<void> {
   const connectionString =
-    process.env.DIRECT_URL ?? process.env.DATABASE_URL;
+    process.env.DIRECT_URL?.trim() || process.env.DATABASE_URL?.trim();
   if (!connectionString) {
     throw new Error("DIRECT_URL or DATABASE_URL is required to run the seed.");
   }

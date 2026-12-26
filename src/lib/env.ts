@@ -14,3 +14,11 @@ export type ServerEnv = z.infer<typeof serverEnvSchema>;
 export function getServerEnv(): ServerEnv {
   return serverEnvSchema.parse(process.env);
 }
+
+export function requireAuthSecret(): string {
+  const secret = process.env.AUTH_SECRET?.trim();
+  if (!secret || secret.length < 32) {
+    throw new Error("AUTH_SECRET must contain at least 32 characters.");
+  }
+  return secret;
+}

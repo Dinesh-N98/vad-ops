@@ -12,7 +12,9 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "db:generate": "prisma generate",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "tsx prisma/seed.ts",
+    "db:seed-admin": "tsx --conditions=react-server prisma/seed-admin.ts",
+    "test": "tsx --conditions=react-server --test src/lib/auth/password.test.ts src/lib/auth/rbac.test.ts"
   },
   "overrides": {
     "effect": "3.22.1",
@@ -25,6 +27,7 @@
     "dotenv": "18.0.10",
     "lucide-react": "1.96.0",
     "next": "16.5.3",
+    "next-auth": "^5.0.0-beta.32",
     "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
