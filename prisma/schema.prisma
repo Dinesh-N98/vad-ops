@@ -28,6 +28,35 @@ enum AuditAction {
   APPROVE
 }
 
+enum SiteStatus {
+  NEW
+  ONGOING
+  PAUSED
+  DONE
+}
+
+enum PersonType {
+  LABOR
+  OFFICE_STAFF
+}
+
+enum LaborRank {
+  SKILLED
+  UNSKILLED
+}
+
+enum RankChangeType {
+  INITIAL
+  PROMOTE
+  DEMOTE
+}
+
+enum DeductionCalcMode {
+  FIXED_AMOUNT
+  RATE_RATIO
+  MANUAL_ENTRY
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique @db.VarChar(320)
@@ -42,6 +71,12 @@ model User {
   permissions       UserContractorTaskPermission[] @relation("PermissionUser")
   grantedPermissions UserContractorTaskPermission[] @relation("PermissionGrantedBy")
   auditLogs         AuditLog[]                     @relation("AuditLogActor")
+  laborRankChanges  LaborRankHistory[]             @relation("LaborRankChangedBy")
+  compensationChanges PersonCompensationRate[]       @relation("CompensationChangedBy")
+  laborStandardRateChanges LaborStandardRate[]       @relation("LaborStandardRateChangedBy")
+  clientBillingRateChanges ClientBillingRateRule[]   @relation("ClientBillingRateChangedBy")
+  subContractorRateChanges SubContractorRateRule[]   @relation("SubContractorRateChangedBy")
+  statutoryRateChanges StatutoryRateConfig[]        @relation("StatutoryRateChangedBy")
 }
 
 model MainContractor {
@@ -49,11 +84,20 @@ model MainContractor {
   code      String       @unique @db.VarChar(64)
   name      String       @db.VarChar(255)
   status    RecordStatus @default(ACTIVE)
+  taxRegNo  String?
+  vatRegNo  String?
+  contactName String?
+  contactPhone String?
+  address String?
+  notes String?
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
   permissions UserContractorTaskPermission[]
   auditLogs   AuditLog[]
+  sites Site[]
+  laborStandardRates LaborStandardRate[]
+  clientBillingRateRules ClientBillingRateRule[]
 
   @@index([status])
 }
@@ -117,4 +161,294 @@ model AuditLog {
   @@index([entityType, entityId, createdAt])
   @@index([actorUserId, createdAt])
   @@index([mainContractorId, createdAt])
+}
+
+model Site {
+  id               String      @id @default(cuid())
+  mainContractorId String
+  code             String      @unique @db.VarChar(64)
+  name             String      @db.VarChar(255)
+  location         String?
+  status           SiteStatus  @default(NEW)
+  startDate        DateTime?   @db.Date
+  endDate          DateTime?   @db.Date
+  isActive         Boolean     @default(true)
+  notes            String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  mainContractor MainContractor @relation(fields: [mainContractorId], references: [id], onDelete: Restrict)
+  persons Person[]
+  laborStandardRates LaborStandardRate[]
+  clientBillingRateRules ClientBillingRateRule[]
+  subContractorRateRules SubContractorRateRule[]
+
+  @@index([mainContractorId, status])
+  @@index([status])
+  @@index([isActive])
+}
+
+model TradeSkill {
+  id          String   @id @default(cuid())
+  code        String   @unique @db.VarChar(64)
+  name        String   @db.VarChar(255)
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  personTradeSkills PersonTradeSkill[]
+  subContractors SubContractor[]
+  laborStandardRates LaborStandardRate[]
+
+  @@index([isActive])
+}
+
+model StaffCategory {
+  id          String   @id @default(cuid())
+  code        String   @unique @db.VarChar(64)
+  name        String   @db.VarChar(255)
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  persons Person[]
+
+  @@index([isActive])
+}
+
+model DeductionType {
+  id                    String            @id @default(cuid())
+  code                  String            @unique @db.VarChar(64)
+  name                  String            @db.VarChar(255)
+  description           String?
+  calcMode              DeductionCalcMode
+  defaultAmount         Decimal?          @db.Decimal(19, 4)
+  defaultRatio          Decimal?          @db.Decimal(9, 6)
+  appliesToLabor        Boolean           @default(true)
+  appliesToOfficeStaff  Boolean           @default(true)
+  isSystem              Boolean           @default(false)
+  isActive              Boolean           @default(true)
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  @@index([calcMode])
+  @@index([isActive])
+}
+
+model Person {
+  id                 String       @id @default(cuid())
+  employeeCode       String?      @unique @db.VarChar(64)
+  nic                String       @unique @db.VarChar(64)
+  fullName           String       @db.VarChar(255)
+  phone              String?
+  personType         PersonType
+  staffCategoryId    String?
+  currentRank        LaborRank?
+  status             RecordStatus @default(ACTIVE)
+  joinedDate         DateTime?    @db.Date
+  hasPaySheet        Boolean      @default(false)
+  isWelfareEligible  Boolean      @default(false)
+  isEpfEligible      Boolean      @default(false)
+  defaultSiteId      String?
+  notes              String?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  staffCategory StaffCategory? @relation(fields: [staffCategoryId], references: [id], onDelete: Restrict)
+  defaultSite Site? @relation(fields: [defaultSiteId], references: [id], onDelete: Restrict)
+  tradeSkills PersonTradeSkill[]
+  laborRankHistory LaborRankHistory[]
+  compensationRates PersonCompensationRate[]
+
+  @@index([personType, status])
+  @@index([staffCategoryId])
+  @@index([defaultSiteId])
+  @@index([currentRank, status])
+  @@index([fullName])
+}
+
+model PersonTradeSkill {
+  id           String   @id @default(cuid())
+  personId     String
+  tradeSkillId String
+  isPrimary    Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  person Person @relation(fields: [personId], references: [id], onDelete: Restrict)
+  tradeSkill TradeSkill @relation(fields: [tradeSkillId], references: [id], onDelete: Restrict)
+
+  @@unique([personId, tradeSkillId])
+  @@index([tradeSkillId])
+  @@index([isActive])
+}
+
+model LaborRankHistory {
+  id              String         @id @default(cuid())
+  personId        String
+  rank            LaborRank
+  changeType      RankChangeType
+  effectiveFrom   DateTime       @db.Date
+  effectiveTo     DateTime?      @db.Date
+  reason          String?
+  changedByUserId String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  person Person @relation(fields: [personId], references: [id], onDelete: Restrict)
+  changedByUser User? @relation("LaborRankChangedBy", fields: [changedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([personId, effectiveFrom])
+  @@index([changedByUserId])
+  @@index([effectiveFrom])
+  @@index([effectiveTo])
+}
+
+model SubContractor {
+  id                  String       @id @default(cuid())
+  code                String       @unique @db.VarChar(64)
+  name                String       @db.VarChar(255)
+  contactName         String?
+  phone               String?
+  nicOrBrNo           String?
+  primaryTradeSkillId String?
+  status              RecordStatus @default(ACTIVE)
+  notes               String?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  primaryTradeSkill TradeSkill? @relation(fields: [primaryTradeSkillId], references: [id], onDelete: Restrict)
+  rateRules SubContractorRateRule[]
+
+  @@index([status])
+  @@index([primaryTradeSkillId])
+}
+
+model PersonCompensationRate {
+  id                  String    @id @default(cuid())
+  personId            String
+  dailyRate           Decimal?  @db.Decimal(19, 4)
+  otHourlyRate        Decimal?  @db.Decimal(19, 4)
+  monthlyBaseSalary   Decimal?  @db.Decimal(19, 4)
+  dailyFoodAllowance  Decimal?  @db.Decimal(19, 4)
+  effectiveFrom       DateTime  @db.Date
+  effectiveTo         DateTime? @db.Date
+  reason              String?
+  changedByUserId     String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  person Person @relation(fields: [personId], references: [id], onDelete: Restrict)
+  changedByUser User? @relation("CompensationChangedBy", fields: [changedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([personId, effectiveFrom])
+  @@index([changedByUserId])
+  @@index([effectiveFrom])
+  @@index([effectiveTo])
+}
+
+model LaborStandardRate {
+  id               String      @id @default(cuid())
+  tradeSkillId     String
+  rank             LaborRank
+  mainContractorId String?
+  siteId           String?
+  dailyRate        Decimal     @db.Decimal(19, 4)
+  otHourlyRate     Decimal?    @db.Decimal(19, 4)
+  effectiveFrom    DateTime    @db.Date
+  effectiveTo      DateTime?   @db.Date
+  notes            String?
+  changedByUserId  String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  tradeSkill TradeSkill @relation(fields: [tradeSkillId], references: [id], onDelete: Restrict)
+  mainContractor MainContractor? @relation(fields: [mainContractorId], references: [id], onDelete: Restrict)
+  site Site? @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  changedByUser User? @relation("LaborStandardRateChangedBy", fields: [changedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([tradeSkillId, rank, effectiveFrom])
+  @@index([mainContractorId])
+  @@index([siteId])
+  @@index([changedByUserId])
+  @@index([effectiveFrom])
+  @@index([effectiveTo])
+}
+
+model ClientBillingRateRule {
+  id                     String    @id @default(cuid())
+  mainContractorId       String?
+  siteId                 String?
+  commissionOverheadRatio Decimal   @db.Decimal(9, 6) @default(0.120000)
+  commissionAppliesToOt  Boolean   @default(false)
+  supplyOverheadRatio    Decimal?  @db.Decimal(9, 6)
+  retentionRatio         Decimal   @db.Decimal(9, 6) @default(0.000000)
+  ssclRatio              Decimal   @db.Decimal(9, 6) @default(0.025000)
+  vatRatio               Decimal   @db.Decimal(9, 6) @default(0.180000)
+  retentionReducesTaxBase Boolean  @default(true)
+  vatIncludesSscl        Boolean   @default(true)
+  effectiveFrom          DateTime  @db.Date
+  effectiveTo            DateTime? @db.Date
+  notes                  String?
+  changedByUserId        String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  mainContractor MainContractor? @relation(fields: [mainContractorId], references: [id], onDelete: Restrict)
+  site Site? @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  changedByUser User? @relation("ClientBillingRateChangedBy", fields: [changedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([mainContractorId, effectiveFrom])
+  @@index([siteId, effectiveFrom])
+  @@index([changedByUserId])
+  @@index([effectiveFrom])
+  @@index([effectiveTo])
+}
+
+model SubContractorRateRule {
+  id                String    @id @default(cuid())
+  subContractorId   String?
+  siteId            String?
+  totalOverheadRatio Decimal  @db.Decimal(9, 6) @default(0.120000)
+  retentionRatio    Decimal   @db.Decimal(9, 6) @default(0.050000)
+  effectiveFrom     DateTime  @db.Date
+  effectiveTo       DateTime? @db.Date
+  notes             String?
+  changedByUserId   String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  subContractor SubContractor? @relation(fields: [subContractorId], references: [id], onDelete: Restrict)
+  site Site? @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  changedByUser User? @relation("SubContractorRateChangedBy", fields: [changedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([subContractorId, effectiveFrom])
+  @@index([siteId, effectiveFrom])
+  @@index([changedByUserId])
+  @@index([effectiveFrom])
+  @@index([effectiveTo])
+}
+
+model StatutoryRateConfig {
+  id               String    @id @default(cuid())
+  epfEmployeeRatio Decimal   @db.Decimal(9, 6) @default(0.080000)
+  epfEmployerRatio Decimal   @db.Decimal(9, 6) @default(0.120000)
+  etfEmployerRatio Decimal   @db.Decimal(9, 6) @default(0.030000)
+  welfareFlatAmount Decimal  @db.Decimal(19, 4) @default(100.0000)
+  salaryPaydayDay  Int       @default(10)
+  effectiveFrom    DateTime  @db.Date
+  effectiveTo      DateTime? @db.Date
+  notes            String?
+  changedByUserId  String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  changedByUser User? @relation("StatutoryRateChangedBy", fields: [changedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([effectiveFrom])
+  @@index([effectiveTo])
+  @@index([changedByUserId])
 }

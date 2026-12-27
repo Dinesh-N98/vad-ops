@@ -64,3 +64,17 @@ export const OPERATIONAL_TASK_CODES = {
 
 export type OperationalTaskCode =
   (typeof OPERATIONAL_TASK_CODES)[keyof typeof OPERATIONAL_TASK_CODES];
+
+export const PERSON_TYPE_VALUES = ["LABOR", "OFFICE_STAFF"] as const;
+export type PersonType = (typeof PERSON_TYPE_VALUES)[number];
+
+export const RANK_CHANGE_TYPE_VALUES = ["INITIAL", "PROMOTE", "DEMOTE"] as const;
+export type RankChangeType = (typeof RANK_CHANGE_TYPE_VALUES)[number];
+
+export const DEDUCTION_CALC_MODE_VALUES = [
+  "FIXED_AMOUNT",
+  "RATE_RATIO",
+  "MANUAL_ENTRY",
+] as const;
+export type DeductionCalcMode =
+  (typeof DEDUCTION_CALC_MODE_VALUES)[number];
