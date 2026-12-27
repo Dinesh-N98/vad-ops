@@ -78,3 +78,45 @@ export const DEDUCTION_CALC_MODE_VALUES = [
 ] as const;
 export type DeductionCalcMode =
   (typeof DEDUCTION_CALC_MODE_VALUES)[number];
+
+export const CASH_ENTRY_DIRECTION_VALUES = ["INFLOW", "OUTFLOW"] as const;
+export type CashEntryDirection =
+  (typeof CASH_ENTRY_DIRECTION_VALUES)[number];
+
+export const CASH_ENTRY_TYPE_VALUES = [
+  "CASH_RECEIVED",
+  "SITE_ADVANCE",
+  "FOOD_ALLOWANCE",
+  "SITE_EXPENSE",
+  "SUBCONTRACTOR_BILL_PAYMENT",
+  "OFFICE_EXPENSE",
+  "CUSTODIAN_TRANSFER_OUT",
+  "CUSTODIAN_TRANSFER_IN",
+  "ONLINE_TRANSFER",
+  "OTHER_OUTFLOW",
+] as const;
+export type CashEntryType = (typeof CASH_ENTRY_TYPE_VALUES)[number];
+
+export const PAYMENT_METHOD_VALUES = [
+  "CASH",
+  "ONLINE_TRANSFER",
+  "BANK_TRANSFER",
+  "CHEQUE",
+] as const;
+export type PaymentMethod = (typeof PAYMENT_METHOD_VALUES)[number];
+
+export const TRANSACTION_STATUS_VALUES = ["RECORDED", "VOIDED"] as const;
+export type TransactionStatus =
+  (typeof TRANSACTION_STATUS_VALUES)[number];
+
+export const SITE_EXPENSE_CATEGORY_VALUES = [
+  "GENERAL_SITE_EXPENSE",
+  "SUPERVISOR_ALLOWANCE",
+  "TRANSPORT",
+  "TOOLS_CONSUMABLES",
+  "OFFICE_OVERHEAD",
+  "UTILITIES",
+  "OTHER",
+] as const;
+export type SiteExpenseCategory =
+  (typeof SITE_EXPENSE_CATEGORY_VALUES)[number];

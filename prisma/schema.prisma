@@ -57,6 +57,46 @@ enum DeductionCalcMode {
   MANUAL_ENTRY
 }
 
+enum CashEntryDirection {
+  INFLOW
+  OUTFLOW
+}
+
+enum CashEntryType {
+  CASH_RECEIVED
+  SITE_ADVANCE
+  FOOD_ALLOWANCE
+  SITE_EXPENSE
+  SUBCONTRACTOR_BILL_PAYMENT
+  OFFICE_EXPENSE
+  CUSTODIAN_TRANSFER_OUT
+  CUSTODIAN_TRANSFER_IN
+  ONLINE_TRANSFER
+  OTHER_OUTFLOW
+}
+
+enum PaymentMethod {
+  CASH
+  ONLINE_TRANSFER
+  BANK_TRANSFER
+  CHEQUE
+}
+
+enum TransactionStatus {
+  RECORDED
+  VOIDED
+}
+
+enum SiteExpenseCategory {
+  GENERAL_SITE_EXPENSE
+  SUPERVISOR_ALLOWANCE
+  TRANSPORT
+  TOOLS_CONSUMABLES
+  OFFICE_OVERHEAD
+  UTILITIES
+  OTHER
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique @db.VarChar(320)
@@ -77,6 +117,17 @@ model User {
   clientBillingRateChanges ClientBillingRateRule[]   @relation("ClientBillingRateChangedBy")
   subContractorRateChanges SubContractorRateRule[]   @relation("SubContractorRateChangedBy")
   statutoryRateChanges StatutoryRateConfig[]        @relation("StatutoryRateChangedBy")
+  custodianCashLedgers DailyCashLedger[]             @relation("CustodianUser")
+  closedCashLedgers DailyCashLedger[]                @relation("ClosedByUser")
+  recordedCashEntries CashLedgerEntry[]              @relation("CashEntryRecordedBy")
+  voidedCashEntries CashLedgerEntry[]                @relation("CashEntryVoidedBy")
+  recordedSiteExpenses SiteExpense[]                 @relation("SiteExpenseRecordedBy")
+  voidedSiteExpenses SiteExpense[]                   @relation("SiteExpenseVoidedBy")
+  recordedDailyFoodAllowances DailyFoodAllowance[]   @relation("DailyFoodAllowanceRecordedBy")
+  voidedDailyFoodAllowances DailyFoodAllowance[]     @relation("DailyFoodAllowanceVoidedBy")
+  recordedAdvances Advance[]                         @relation("AdvanceRecordedBy")
+  voidedAdvances Advance[]                           @relation("AdvanceVoidedBy")
+  uploadedCashAttachments CashReceiptAttachment[]    @relation("CashAttachmentUploadedBy")
 }
 
 model MainContractor {
@@ -98,6 +149,10 @@ model MainContractor {
   sites Site[]
   laborStandardRates LaborStandardRate[]
   clientBillingRateRules ClientBillingRateRule[]
+  cashLedgerEntries CashLedgerEntry[]
+  siteExpenses SiteExpense[]
+  dailyFoodAllowances DailyFoodAllowance[]
+  advances Advance[]
 
   @@index([status])
 }
@@ -182,6 +237,10 @@ model Site {
   laborStandardRates LaborStandardRate[]
   clientBillingRateRules ClientBillingRateRule[]
   subContractorRateRules SubContractorRateRule[]
+  cashLedgerEntries CashLedgerEntry[]
+  siteExpenses SiteExpense[]
+  dailyFoodAllowances DailyFoodAllowance[]
+  advances Advance[]
 
   @@index([mainContractorId, status])
   @@index([status])
@@ -261,6 +320,10 @@ model Person {
   tradeSkills PersonTradeSkill[]
   laborRankHistory LaborRankHistory[]
   compensationRates PersonCompensationRate[]
+  custodianCashLedgers DailyCashLedger[] @relation("CustodianPerson")
+  cashLedgerEntries CashLedgerEntry[]
+  dailyFoodAllowances DailyFoodAllowance[]
+  advances Advance[]
 
   @@index([personType, status])
   @@index([staffCategoryId])
@@ -322,6 +385,8 @@ model SubContractor {
 
   primaryTradeSkill TradeSkill? @relation(fields: [primaryTradeSkillId], references: [id], onDelete: Restrict)
   rateRules SubContractorRateRule[]
+  cashLedgerEntries CashLedgerEntry[]
+  advances Advance[]
 
   @@index([status])
   @@index([primaryTradeSkillId])
@@ -451,4 +516,225 @@ model StatutoryRateConfig {
   @@index([effectiveFrom])
   @@index([effectiveTo])
   @@index([changedByUserId])
+}
+
+model DailyCashLedger {
+  id               String    @id @default(cuid())
+  custodianUserId  String?
+  custodianPersonId String?
+  ledgerDate       DateTime  @db.Date
+  openingBalance   Decimal   @db.Decimal(19, 4) @default(0)
+  totalInflows     Decimal   @db.Decimal(19, 4) @default(0)
+  totalOutflows    Decimal   @db.Decimal(19, 4) @default(0)
+  closingBalance   Decimal   @db.Decimal(19, 4) @default(0)
+  isClosed         Boolean   @default(false)
+  closedAt         DateTime?
+  closedByUserId   String?
+  notes            String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  custodianUser User? @relation("CustodianUser", fields: [custodianUserId], references: [id], onDelete: Restrict)
+  custodianPerson Person? @relation("CustodianPerson", fields: [custodianPersonId], references: [id], onDelete: Restrict)
+  closedByUser User? @relation("ClosedByUser", fields: [closedByUserId], references: [id], onDelete: Restrict)
+  entries CashLedgerEntry[]
+
+  @@index([ledgerDate])
+  @@index([custodianUserId, ledgerDate])
+  @@index([custodianPersonId, ledgerDate])
+  @@index([closedByUserId])
+  @@index([isClosed, ledgerDate])
+}
+
+model CashLedgerEntry {
+  id                    String             @id @default(cuid())
+  dailyCashLedgerId     String
+  idempotencyKey        String             @unique
+  entryDate             DateTime           @db.Date
+  direction             CashEntryDirection
+  entryType             CashEntryType
+  paymentMethod         PaymentMethod      @default(CASH)
+  affectsCashBalance    Boolean            @default(true)
+  amount                Decimal            @db.Decimal(19, 4)
+  mainContractorId      String?
+  siteId                String?
+  personId              String?
+  subContractorId       String?
+  advanceId             String?            @unique
+  dailyFoodAllowanceId  String?            @unique
+  siteExpenseId         String?            @unique
+  transferGroupId       String?
+  referenceNo           String?
+  description           String
+  status                TransactionStatus  @default(RECORDED)
+  voidReason            String?
+  voidedAt              DateTime?
+  voidedByUserId        String?
+  recordedByUserId      String?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  dailyCashLedger DailyCashLedger @relation(fields: [dailyCashLedgerId], references: [id], onDelete: Restrict)
+  mainContractor MainContractor? @relation(fields: [mainContractorId], references: [id], onDelete: Restrict)
+  site Site? @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  person Person? @relation(fields: [personId], references: [id], onDelete: Restrict)
+  subContractor SubContractor? @relation(fields: [subContractorId], references: [id], onDelete: Restrict)
+  advance Advance? @relation(fields: [advanceId], references: [id], onDelete: Restrict)
+  dailyFoodAllowance DailyFoodAllowance? @relation(fields: [dailyFoodAllowanceId], references: [id], onDelete: Restrict)
+  siteExpense SiteExpense? @relation(fields: [siteExpenseId], references: [id], onDelete: Restrict)
+  voidedByUser User? @relation("CashEntryVoidedBy", fields: [voidedByUserId], references: [id], onDelete: Restrict)
+  recordedByUser User? @relation("CashEntryRecordedBy", fields: [recordedByUserId], references: [id], onDelete: Restrict)
+  attachments CashReceiptAttachment[]
+
+  @@index([dailyCashLedgerId, entryDate])
+  @@index([entryDate, entryType])
+  @@index([mainContractorId, entryDate])
+  @@index([siteId, entryDate])
+  @@index([personId, entryDate])
+  @@index([subContractorId, entryDate])
+  @@index([transferGroupId])
+  @@index([status])
+  @@index([recordedByUserId])
+  @@index([voidedByUserId])
+}
+
+model SiteExpense {
+  id               String             @id @default(cuid())
+  idempotencyKey   String             @unique
+  expenseDate      DateTime           @db.Date
+  category         SiteExpenseCategory
+  mainContractorId String?
+  siteId           String?
+  amount           Decimal            @db.Decimal(19, 4)
+  paymentMethod    PaymentMethod      @default(CASH)
+  referenceNo      String?
+  description      String
+  status           TransactionStatus  @default(RECORDED)
+  voidReason       String?
+  voidedAt         DateTime?
+  voidedByUserId   String?
+  recordedByUserId String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  mainContractor MainContractor? @relation(fields: [mainContractorId], references: [id], onDelete: Restrict)
+  site Site? @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  voidedByUser User? @relation("SiteExpenseVoidedBy", fields: [voidedByUserId], references: [id], onDelete: Restrict)
+  recordedByUser User? @relation("SiteExpenseRecordedBy", fields: [recordedByUserId], references: [id], onDelete: Restrict)
+  cashLedgerEntry CashLedgerEntry?
+  attachments CashReceiptAttachment[]
+
+  @@index([expenseDate, category])
+  @@index([mainContractorId, expenseDate])
+  @@index([siteId, expenseDate])
+  @@index([status])
+  @@index([recordedByUserId])
+  @@index([voidedByUserId])
+}
+
+model DailyFoodAllowance {
+  id               String            @id @default(cuid())
+  idempotencyKey   String            @unique
+  allowanceDate    DateTime          @db.Date
+  targetPayrollMonth DateTime        @db.Date
+  personId         String
+  mainContractorId String
+  siteId           String
+  amount           Decimal           @db.Decimal(19, 4)
+  notes            String?
+  status           TransactionStatus @default(RECORDED)
+  voidReason       String?
+  voidedAt         DateTime?
+  voidedByUserId   String?
+  recordedByUserId String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  person Person @relation(fields: [personId], references: [id], onDelete: Restrict)
+  mainContractor MainContractor @relation(fields: [mainContractorId], references: [id], onDelete: Restrict)
+  site Site @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  voidedByUser User? @relation("DailyFoodAllowanceVoidedBy", fields: [voidedByUserId], references: [id], onDelete: Restrict)
+  recordedByUser User? @relation("DailyFoodAllowanceRecordedBy", fields: [recordedByUserId], references: [id], onDelete: Restrict)
+  cashLedgerEntry CashLedgerEntry?
+  attachments CashReceiptAttachment[]
+
+  @@index([personId, targetPayrollMonth])
+  @@index([mainContractorId, allowanceDate])
+  @@index([siteId, allowanceDate])
+  @@index([targetPayrollMonth, status])
+  @@index([status])
+  @@index([recordedByUserId])
+  @@index([voidedByUserId])
+}
+
+model Advance {
+  id                    String            @id @default(cuid())
+  idempotencyKey        String            @unique
+  advanceDate           DateTime          @db.Date
+  targetPayrollMonth    DateTime          @db.Date
+  isCurrentMonthOverride Boolean          @default(false)
+  overrideReason        String?
+  personId              String?
+  subContractorId       String?
+  mainContractorId      String?
+  siteId                String?
+  amount                Decimal           @db.Decimal(19, 4)
+  paymentMethod         PaymentMethod     @default(CASH)
+  referenceNo           String?
+  notes                 String?
+  status                TransactionStatus @default(RECORDED)
+  voidReason            String?
+  voidedAt              DateTime?
+  voidedByUserId        String?
+  recordedByUserId      String?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  person Person? @relation(fields: [personId], references: [id], onDelete: Restrict)
+  subContractor SubContractor? @relation(fields: [subContractorId], references: [id], onDelete: Restrict)
+  mainContractor MainContractor? @relation(fields: [mainContractorId], references: [id], onDelete: Restrict)
+  site Site? @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  voidedByUser User? @relation("AdvanceVoidedBy", fields: [voidedByUserId], references: [id], onDelete: Restrict)
+  recordedByUser User? @relation("AdvanceRecordedBy", fields: [recordedByUserId], references: [id], onDelete: Restrict)
+  cashLedgerEntry CashLedgerEntry?
+  attachments CashReceiptAttachment[]
+
+  @@index([personId, targetPayrollMonth])
+  @@index([subContractorId, targetPayrollMonth])
+  @@index([mainContractorId, advanceDate])
+  @@index([siteId, advanceDate])
+  @@index([targetPayrollMonth, status])
+  @@index([status])
+  @@index([recordedByUserId])
+  @@index([voidedByUserId])
+}
+
+model CashReceiptAttachment {
+  id                    String   @id @default(cuid())
+  storageBucket         String
+  storagePath           String   @unique
+  originalFileName      String
+  mimeType              String
+  fileSizeBytes         Int
+  sha256Checksum        String?
+  notes                 String?
+  dailyCashEntryId      String?
+  siteExpenseId         String?
+  dailyFoodAllowanceId  String?
+  advanceId             String?
+  uploadedByUserId      String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  dailyCashEntry CashLedgerEntry? @relation(fields: [dailyCashEntryId], references: [id], onDelete: Restrict)
+  siteExpense SiteExpense? @relation(fields: [siteExpenseId], references: [id], onDelete: Restrict)
+  dailyFoodAllowance DailyFoodAllowance? @relation(fields: [dailyFoodAllowanceId], references: [id], onDelete: Restrict)
+  advance Advance? @relation(fields: [advanceId], references: [id], onDelete: Restrict)
+  uploadedByUser User? @relation("CashAttachmentUploadedBy", fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([dailyCashEntryId])
+  @@index([siteExpenseId])
+  @@index([dailyFoodAllowanceId])
+  @@index([advanceId])
+  @@index([uploadedByUserId])
 }
